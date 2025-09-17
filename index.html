@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Springfield MA Restoration Services - Interactive Neighborhood Map
+    </title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css"
+    />
+  </head>
+  <body>
+    <style>
+      :root {
+        --primary-green: #2ea86f;
+        --primary-dark: #1a5d3f;
+        --navy-primary: #0f172a;
+        --navy-secondary: #1e293b;
+        --neutral-900: #111827;
+        --neutral-700: #374151;
+        --neutral-600: #4b5563;
+        --neutral-100: #f3f4f6;
+        --white: #ffffff;
+        --emergency-red: #dc2626;
+        --historic-purple: #8b5cf6;
+        --commercial-gold: #f59e0b;
+        --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+          0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        --radius-lg: 20px;
+        --radius-xl: 24px;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: linear-gradient(
+          135deg,
+          var(--navy-primary) 0%,
+          var(--navy-secondary) 100%
+        );
+        min-height: 100vh;
+        color: var(--white);
+      }
+
+      .map-container {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        background: var(--white);
+        overflow: hidden;
+      }
+
+      #map {
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
+
+      /* Header Overlay */
+      .header-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(15, 23, 42, 0.95) 0%,
+          rgba(15, 23, 42, 0.8) 70%,
+          transparent 100%
+        );
+        padding: 30px 40px;
+        z-index: 1000;
+        backdrop-filter: blur(10px);
+      }
+
+      .header-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .brand-logo {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(
+          135deg,
+          var(--primary-green),
+          var(--primary-dark)
+        );
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+        font-weight: bold;
+      }
+
+      .brand-text h1 {
+        font-family: "Poppins", sans-serif;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--white);
+        margin-bottom: 4px;
+      }
+
+      .brand-text p {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.8);
+        font-weight: 500;
+      }
+
+      .header-cta {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+
+      .phone-number {
+        font-family: "Poppins", sans-serif;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--white);
+        text-decoration: none;
+        transition: color 0.3s ease;
+      }
+
+      .phone-number:hover {
+        color: var(--primary-green);
+      }
+
+      .cta-button {
+        background: var(--primary-green);
+        color: var(--white);
+        padding: 12px 24px;
+        border-radius: 50px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        border: 2px solid var(--primary-green);
+      }
+
+      .cta-button:hover {
+        background: transparent;
+        color: var(--primary-green);
+        transform: translateY(-2px);
+      }
+
+      /* Map Controls */
+      .map-controls {
+        position: absolute;
+        left: 20px;
+        top: 120px;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .control-panel {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: var(--radius-lg);
+        padding: 24px;
+        box-shadow: var(--shadow-xl);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        min-width: 280px;
+      }
+
+      .control-title {
+        font-family: "Poppins", sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--neutral-900);
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .neighborhood-filters {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .filter-button {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--white);
+        border: 2px solid var(--neutral-100);
+        border-radius: 12px;
+        padding: 12px 16px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--neutral-700);
+      }
+
+      .filter-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+      }
+
+      .filter-button.active {
+        border-color: var(--primary-green);
+        background: rgba(46, 168, 111, 0.1);
+        color: var(--primary-green);
+      }
+
+      .filter-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .filter-dot.historic {
+        background: var(--historic-purple);
+      }
+      .filter-dot.residential {
+        background: var(--primary-green);
+      }
+      .filter-dot.commercial {
+        background: var(--commercial-gold);
+      }
+      .filter-dot.emergency {
+        background: var(--emergency-red);
+      }
+
+      /* Info Panel */
+      .info-panel {
+        position: absolute;
+        right: 20px;
+        bottom: 20px;
+        z-index: 1000;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: var(--radius-xl);
+        padding: 32px;
+        box-shadow: var(--shadow-2xl);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        max-width: 350px;
+        transform: translateY(100%);
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .info-panel.show {
+        transform: translateY(0);
+      }
+
+      .info-close {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: var(--neutral-600);
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        transition: background 0.3s ease;
+      }
+
+      .info-close:hover {
+        background: var(--neutral-100);
+      }
+
+      .info-title {
+        font-family: "Poppins", sans-serif;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--neutral-900);
+        margin-bottom: 8px;
+      }
+
+      .info-type {
+        font-size: 12px;
+        text-transform: uppercase;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        color: var(--primary-green);
+        margin-bottom: 16px;
+      }
+
+      .info-description {
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--neutral-700);
+        margin-bottom: 20px;
+      }
+
+      .info-services {
+        background: var(--neutral-100);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 20px;
+      }
+
+      .services-title {
+        font-weight: 600;
+        color: var(--neutral-900);
+        margin-bottom: 12px;
+        font-size: 14px;
+      }
+
+      .services-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .services-list li {
+        font-size: 13px;
+        color: var(--neutral-700);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .services-list li::before {
+        content: "✓";
+        color: var(--primary-green);
+        font-weight: bold;
+        width: 16px;
+        height: 16px;
+        background: rgba(46, 168, 111, 0.1);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+
+      .info-cta {
+        background: linear-gradient(
+          135deg,
+          var(--primary-green),
+          var(--primary-dark)
+        );
+        color: var(--white);
+        padding: 16px 24px;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        text-align: center;
+        display: block;
+        transition: all 0.3s ease;
+        font-size: 16px;
+      }
+
+      .info-cta:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-xl);
+        color: var(--white);
+        text-decoration: none;
+      }
+
+      /* Custom popup styles */
+      .leaflet-popup-content-wrapper {
+        background: var(--white);
+        border-radius: 16px;
+        box-shadow: var(--shadow-xl);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+      }
+
+      .leaflet-popup-content {
+        margin: 0;
+        padding: 0;
+        font-family: "Inter", sans-serif;
+      }
+
+      .popup-content {
+        padding: 24px;
+        max-width: 300px;
+      }
+
+      .popup-title {
+        font-family: "Poppins", sans-serif;
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--neutral-900);
+        margin-bottom: 8px;
+      }
+
+      .popup-type {
+        font-size: 12px;
+        color: var(--primary-green);
+        text-transform: uppercase;
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+
+      .popup-description {
+        font-size: 14px;
+        color: var(--neutral-700);
+        line-height: 1.5;
+        margin-bottom: 16px;
+      }
+
+      .popup-cta {
+        background: var(--primary-green);
+        color: var(--white);
+        padding: 10px 16px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-block;
+        transition: background 0.3s ease;
+      }
+
+      .popup-cta:hover {
+        background: var(--primary-dark);
+        color: var(--white);
+        text-decoration: none;
+      }
+
+      /* Responsive Design */
+      @media (max-width: 768px) {
+        .header-overlay {
+          padding: 20px;
+        }
+
+        .header-content {
+          flex-direction: column;
+          gap: 20px;
+          text-align: center;
+        }
+
+        .brand-text h1 {
+          font-size: 20px;
+        }
+
+        .phone-number {
+          font-size: 18px;
+        }
+
+        .map-controls {
+          left: 10px;
+          top: 140px;
+        }
+
+        .control-panel {
+          min-width: 250px;
+          padding: 20px;
+        }
+
+        .info-panel {
+          right: 10px;
+          bottom: 10px;
+          max-width: calc(100vw - 20px);
+          padding: 24px;
+        }
+      }
+
+      /* Loading Animation */
+      .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(
+          135deg,
+          var(--navy-primary) 0%,
+          var(--navy-secondary) 100%
+        );
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        transition: opacity 0.5s ease;
+      }
+
+      .loading-content {
+        text-align: center;
+      }
+
+      .spinner {
+        width: 50px;
+        height: 50px;
+        border: 4px solid rgba(46, 168, 111, 0.1);
+        border-top: 4px solid var(--primary-green);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-text {
+        font-family: "Poppins", sans-serif;
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--white);
+      }
+    </style>
+
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loading-content">
+        <div class="spinner"></div>
+        <div class="loading-text">Loading Springfield Service Map...</div>
+      </div>
+    </div>
+
+    <div class="map-container">
+      <!-- Header Overlay -->
+      <div class="header-overlay">
+        <div class="header-content">
+          <div class="brand">
+            <div class="brand-logo">GR</div>
+            <div class="brand-text">
+              <h1>Green Restoration</h1>
+              <p>Springfield, MA Professional Services</p>
+            </div>
+          </div>
+          <div class="header-cta">
+            <a href="tel:833-970-2121" class="phone-number">(833) 970-2121</a>
+            <a href="tel:833-970-2121" class="cta-button">Emergency Service</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map Controls -->
+      <div class="map-controls">
+        <div class="control-panel">
+          <div class="control-title">🏘️ Filter Neighborhoods</div>
+          <div class="neighborhood-filters">
+            <div class="filter-button active" data-filter="all">
+              <div
+                class="filter-dot"
+                style="
+                  background: linear-gradient(45deg, #8b5cf6, #2ea86f, #f59e0b);
+                "
+              ></div>
+              <span>Show All Areas</span>
+            </div>
+            <div class="filter-button" data-filter="historic">
+              <div class="filter-dot historic"></div>
+              <span>Historic Districts</span>
+            </div>
+            <div class="filter-button" data-filter="residential">
+              <div class="filter-dot residential"></div>
+              <span>Residential Areas</span>
+            </div>
+            <div class="filter-button" data-filter="commercial">
+              <div class="filter-dot commercial"></div>
+              <span>Commercial/Mixed Use</span>
+            </div>
+            <div class="filter-button" data-filter="emergency">
+              <div class="filter-dot emergency"></div>
+              <span>24/7 Emergency Coverage</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map -->
+      <div id="map"></div>
+
+      <!-- Info Panel -->
+      <div class="info-panel" id="infoPanel">
+        <button class="info-close" onclick="closeInfo()">×</button>
+        <div id="infoContent">
+          <div class="info-title">Select a neighborhood</div>
+          <div class="info-description">
+            Click on any neighborhood marker to learn about our restoration
+            services in that area.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <script>
+      // Initialize map
+      let map;
+      let markers = {};
+      let markerCluster;
+      let emergencyCircle;
+      let boundaryPolygon;
+
+      // Neighborhood data
+      const neighborhoods = [
+        {
+          id: "forest-park",
+          name: "Forest Park",
+          type: "Historic Garden District",
+          category: "historic",
+          coords: [42.095, -72.563],
+          description:
+            "Home to over 600 Victorian Painted Ladies and the renowned 735-acre Forest Park. This residential neighborhood features historic architecture that requires specialized restoration techniques.",
+          services: [
+            "Victorian architecture restoration",
+            "Historic preservation expertise",
+            "Lead-safe work practices",
+            "Period-appropriate materials",
+          ],
+          specialties:
+            "Our team has extensive experience working with Victorian-era homes, understanding the unique challenges of preserving historic character while implementing modern restoration solutions.",
+        },
+        {
+          id: "metro-center",
+          name: "Metro Center",
+          type: "Downtown Commercial District",
+          category: "commercial",
+          coords: [42.1015, -72.5898],
+          description:
+            "Springfield's bustling downtown core featuring Court Square, commercial buildings, and mixed-use developments. High-density area with unique restoration challenges.",
+          services: [
+            "Commercial property restoration",
+            "High-rise building services",
+            "Minimal downtime protocols",
+            "24/7 business continuity",
+          ],
+          specialties:
+            "Rapid response for downtown businesses to minimize operational downtime and restore commercial properties quickly with minimal disruption to foot traffic.",
+        },
+        {
+          id: "six-corners",
+          name: "Six Corners",
+          type: "Historic Residential",
+          category: "historic",
+          coords: [42.108, -72.575],
+          description:
+            "Features the famous Mulberry Street (Dr. Seuss childhood home) and three historic districts: Ridgewood, Lower Maple, and Maple Hill.",
+          services: [
+            "Heritage property care",
+            "Historic district compliance",
+            "Cultural landmark preservation",
+            "Period restoration techniques",
+          ],
+          specialties:
+            "Careful restoration preserving the neighborhood's literary and cultural significance while addressing modern restoration needs and maintaining historic integrity.",
+        },
+        {
+          id: "indian-orchard",
+          name: "Indian Orchard",
+          type: "Historic Mill District",
+          category: "historic",
+          coords: [42.118, -72.52],
+          description:
+            "Former milltown on the Chicopee River featuring historic mill buildings converted to artists' spaces and a well-defined Main Street commercial district.",
+          services: [
+            "Industrial building restoration",
+            "Artist studio protection",
+            "Mill conversion expertise",
+            "Waterfront property care",
+          ],
+          specialties:
+            "Specialized in restoring converted mill spaces and addressing water damage from river proximity and aging industrial infrastructure.",
+        },
+        {
+          id: "sixteen-acres",
+          name: "Sixteen Acres",
+          type: "Family Residential",
+          category: "residential",
+          coords: [42.08, -72.54],
+          description:
+            "Large suburban neighborhood featuring WWII-era architecture, Western New England University, and family-friendly residential areas.",
+          services: [
+            "Family-safe restoration",
+            "Child-friendly processes",
+            "Student housing services",
+            "Minimal disruption protocols",
+          ],
+          specialties:
+            "Fast, safe restoration services for family homes, ensuring minimal disruption to daily life and children's health with eco-friendly solutions.",
+        },
+        {
+          id: "east-springfield",
+          name: "East Springfield",
+          type: "Working-Class Residential",
+          category: "residential",
+          coords: [42.105, -72.55],
+          description:
+            "Industrial and residential area home to Smith & Wesson and Performance Food Group. Working-class neighborhood with mixed properties.",
+          services: [
+            "Affordable restoration options",
+            "Flexible scheduling",
+            "Working family consideration",
+            "Light industrial services",
+          ],
+          specialties:
+            "Rapid response for both residential and light industrial properties, understanding the unique needs of working families and budget constraints.",
+        },
+        {
+          id: "pine-point",
+          name: "Pine Point",
+          type: "Professional District",
+          category: "commercial",
+          coords: [42.11, -72.56],
+          description:
+            "Upscale neighborhood featuring MassMutual headquarters (Fortune 100 company) and primarily middle-class residential properties.",
+          services: [
+            "Executive property services",
+            "Corporate facility restoration",
+            "Premium materials and finishes",
+            "Discretion and professionalism",
+          ],
+          specialties:
+            "Premium restoration services for professional families and corporate properties with attention to quality, timeline, and discretion.",
+        },
+        {
+          id: "brightwood",
+          name: "Brightwood",
+          type: "Medical District",
+          category: "commercial",
+          coords: [42.12, -72.6],
+          description:
+            "Healthcare-centered neighborhood with numerous Baystate Health facilities. Residential and medical in character.",
+          services: [
+            "Healthcare facility restoration",
+            "Medical equipment protection",
+            "Infection control protocols",
+            "Rapid response services",
+          ],
+          specialties:
+            "Understanding the critical timing needs of healthcare workers with flexible scheduling and specialized protocols for medical environments.",
+        },
+        {
+          id: "old-hill",
+          name: "Old Hill",
+          type: "College Neighborhood",
+          category: "residential",
+          coords: [42.09, -72.57],
+          description:
+            "Home to Springfield College near Lake Massasoit. Primarily Latino community with a mix of Victorian homes and ongoing revitalization.",
+          services: [
+            "Student housing restoration",
+            "Multilingual service options",
+            "Community-focused approach",
+            "Affordable solutions",
+          ],
+          specialties:
+            "Fast, affordable restoration for student housing and family properties with multilingual service options and community understanding.",
+        },
+        {
+          id: "south-end",
+          name: "South End",
+          type: "Cultural Heritage District",
+          category: "commercial",
+          coords: [42.095, -72.59],
+          description:
+            "Springfield's Italian cultural center with numerous restaurants, pastry shops, and annual feast day celebrations.",
+          services: [
+            "Restaurant restoration",
+            "Cultural landmark care",
+            "Food service compliance",
+            "Heritage building preservation",
+          ],
+          specialties:
+            "Respectful restoration services for family-owned restaurants and cultural landmarks with understanding of community importance and heritage.",
+        },
+        {
+          id: "mcknight",
+          name: "McKnight",
+          type: "Historic Planned Community",
+          category: "historic",
+          coords: [42.098, -72.58],
+          description:
+            "America's first planned residential neighborhood (1881) featuring over 900 Victorian Painted Ladies.",
+          services: [
+            "Historic rehabilitation support",
+            "Community restoration coordination",
+            "Victorian home expertise",
+            "Neighborhood revitalization",
+          ],
+          specialties:
+            "Supporting neighborhood revitalization with sensitive restoration of historic properties and community-minded service approach.",
+        },
+        {
+          id: "east-forest-park",
+          name: "East Forest Park",
+          type: "Middle-Class Suburban",
+          category: "residential",
+          coords: [42.088, -72.53],
+          description:
+            "Primarily middle-class residential area bordering East Longmeadow. Features midcentury homes near Watershops Pond.",
+          services: [
+            "Suburban family services",
+            "Moisture management",
+            "Midcentury home specialization",
+            "Pond-proximity solutions",
+          ],
+          specialties:
+            "Comprehensive restoration for midcentury homes with modern techniques suitable for family living and pond-proximity moisture management.",
+        },
+      ];
+
+      // Color schemes
+      const colors = {
+        historic: "#8b5cf6",
+        residential: "#2ea86f",
+        commercial: "#f59e0b",
+        emergency: "#dc2626",
+      };
+
+      // Initialize the map
+      function initMap() {
+        // Create map
+        map = L.map("map", {
+          zoomControl: false,
+          attributionControl: false,
+        }).setView([42.1015, -72.589], 12);
+
+        // Add custom zoom control
+        L.control
+          .zoom({
+            position: "bottomleft",
+          })
+          .addTo(map);
+
+        // Add tile layer with custom styling
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "© OpenStreetMap contributors",
+        }).addTo(map);
+
+        // Create marker cluster group
+        markerCluster = L.markerClusterGroup({
+          maxClusterRadius: 50,
+          spiderfyOnMaxZoom: true,
+          showCoverageOnHover: false,
+          zoomToBoundsOnClick: true,
+        });
+
+        // Add neighborhood markers
+        neighborhoods.forEach((neighborhood) => {
+          const marker = L.circleMarker(neighborhood.coords, {
+            radius: neighborhood.id === "metro-center" ? 12 : 8,
+            fillColor: colors[neighborhood.category],
+            color: "#ffffff",
+            weight: 3,
+            opacity: 1,
+            fillOpacity: 0.8,
+            className: `marker-${neighborhood.category}`,
+          });
+
+          // Create popup content
+          const popupContent = `
+            <div class="popup-content">
+                <div class="popup-title">${neighborhood.name}</div>
+                <div class="popup-type">${neighborhood.type}</div>
+                <div class="popup-description">${neighborhood.description}</div>
+                <a href="tel:833-970-2121" class="popup-cta">Call (833) 970-2121</a>
+            </div>
+        `;
+
+          marker.bindPopup(popupContent, {
+            maxWidth: 300,
+            className: "custom-popup",
+          });
+
+          // Add click handler for info panel
+          marker.on("click", () => showNeighborhoodInfo(neighborhood));
+
+          // Add hover effects
+          marker.on("mouseover", function () {
+            this.setRadius(this.options.radius + 3);
+            this.setStyle({ fillOpacity: 1 });
+          });
+
+          marker.on("mouseout", function () {
+            this.setRadius(neighborhood.id === "metro-center" ? 12 : 8);
+            this.setStyle({ fillOpacity: 0.8 });
+          });
+
+          markers[neighborhood.id] = marker;
+          markerCluster.addLayer(marker);
+        });
+
+        map.addLayer(markerCluster);
+
+        // Add emergency coverage circle
+        emergencyCircle = L.circle([42.1015, -72.589], {
+          color: colors.emergency,
+          fillColor: colors.emergency,
+          fillOpacity: 0.1,
+          radius: 8000,
+          weight: 3,
+          dashArray: "10, 10",
+          className: "emergency-coverage",
+        }).addTo(map);
+
+        emergencyCircle.bindPopup(`
+        <div class="popup-content">
+            <div class="popup-title">24/7 Emergency Coverage</div>
+            <div class="popup-type">All Springfield Areas</div>
+            <div class="popup-description">Rapid emergency response within 60 minutes to all Springfield neighborhoods for water damage, fire damage, and mold emergencies.</div>
+            <a href="tel:833-970-2121" class="popup-cta">Call Emergency Line</a>
+        </div>
+    `);
+
+        // Add Springfield boundary
+        const springfieldBounds = [
+          [42.07, -72.62],
+          [42.13, -72.62],
+          [42.13, -72.5],
+          [42.07, -72.5],
+          [42.07, -72.62],
+        ];
+
+        boundaryPolygon = L.polygon(springfieldBounds, {
+          color: "#2ea86f",
+          weight: 4,
+          opacity: 0.8,
+          fillOpacity: 0,
+          dashArray: "15, 10",
+          className: "city-boundary",
+        }).addTo(map);
+
+        boundaryPolygon.bindPopup(`
+        <div class="popup-content">
+            <div class="popup-title">Springfield Service Area</div>
+            <div class="popup-description">Complete restoration services throughout Springfield and immediate surrounding areas.</div>
+            <a href="tel:833-970-2121" class="popup-cta">Get Free Estimate</a>
+        </div>
+    `);
+
+        // Setup filter buttons
+        setupFilters();
+
+        // Hide loading overlay
+        setTimeout(() => {
+          document.getElementById("loadingOverlay").style.opacity = "0";
+          setTimeout(() => {
+            document.getElementById("loadingOverlay").style.display = "none";
+          }, 500);
+        }, 1000);
+
+        // Responsive handling
+        handleResize();
+      }
+
+      // Setup filter functionality
+      function setupFilters() {
+        const filterButtons = document.querySelectorAll(".filter-button");
+
+        filterButtons.forEach((button) => {
+          button.addEventListener("click", function () {
+            const filter = this.getAttribute("data-filter");
+
+            // Update active state
+            filterButtons.forEach((btn) => btn.classList.remove("active"));
+            this.classList.add("active");
+
+            // Apply filter
+            applyFilter(filter);
+          });
+        });
+      }
+
+      // Apply neighborhood filter
+      function applyFilter(filter) {
+        if (filter === "all") {
+          // Show all neighborhoods
+          Object.values(markers).forEach((marker) => {
+            if (!markerCluster.hasLayer(marker)) {
+              markerCluster.addLayer(marker);
+            }
+          });
+
+          // Show emergency coverage and boundary
+          if (!map.hasLayer(emergencyCircle)) map.addLayer(emergencyCircle);
+          if (!map.hasLayer(boundaryPolygon)) map.addLayer(boundaryPolygon);
+        } else if (filter === "emergency") {
+          // Show emergency coverage only
+          markerCluster.clearLayers();
+          if (!map.hasLayer(emergencyCircle)) map.addLayer(emergencyCircle);
+          if (!map.hasLayer(boundaryPolygon)) map.addLayer(boundaryPolygon);
+
+          // Show emergency info
+          showEmergencyInfo();
+        } else {
+          // Filter by category
+          markerCluster.clearLayers();
+
+          neighborhoods.forEach((neighborhood) => {
+            if (neighborhood.category === filter) {
+              markerCluster.addLayer(markers[neighborhood.id]);
+            }
+          });
+
+          // Hide emergency elements when filtering
+          if (map.hasLayer(emergencyCircle)) map.removeLayer(emergencyCircle);
+          if (map.hasLayer(boundaryPolygon)) map.removeLayer(boundaryPolygon);
+        }
+      }
+
+      // Show neighborhood information in info panel
+      function showNeighborhoodInfo(neighborhood) {
+        const infoPanel = document.getElementById("infoPanel");
+        const infoContent = document.getElementById("infoContent");
+
+        const servicesHTML = neighborhood.services
+          .map((service) => `<li>${service}</li>`)
+          .join("");
+
+        infoContent.innerHTML = `
+        <div class="info-title">${neighborhood.name}</div>
+        <div class="info-type">${neighborhood.type}</div>
+        <div class="info-description">${neighborhood.description}</div>
+        <div class="info-services">
+            <div class="services-title">Our Specialties in ${neighborhood.name}:</div>
+            <ul class="services-list">
+                ${servicesHTML}
+            </ul>
+        </div>
+        <div class="info-description" style="font-style: italic; color: var(--neutral-600); font-size: 14px; margin-bottom: 20px;">
+            ${neighborhood.specialties}
+        </div>
+        <a href="tel:833-970-2121" class="info-cta">Call (833) 970-2121 for Service</a>
+    `;
+
+        infoPanel.classList.add("show");
+      }
+
+      // Show emergency coverage information
+      function showEmergencyInfo() {
+        const infoPanel = document.getElementById("infoPanel");
+        const infoContent = document.getElementById("infoContent");
+
+        infoContent.innerHTML = `
+        <div class="info-title">24/7 Emergency Coverage</div>
+        <div class="info-type">All Springfield Areas</div>
+        <div class="info-description">Green Restoration provides rapid emergency response throughout all Springfield neighborhoods with an average response time under 60 minutes.</div>
+        <div class="info-services">
+            <div class="services-title">Emergency Services:</div>
+            <ul class="services-list">
+                <li>Water damage extraction & drying</li>
+                <li>Fire damage assessment & board-up</li>
+                <li>Mold contamination containment</li>
+                <li>Storm damage emergency repairs</li>
+                <li>Sewage cleanup & disinfection</li>
+                <li>Emergency structural stabilization</li>
+            </ul>
+        </div>
+        <div class="info-description" style="font-style: italic; color: var(--neutral-600); font-size: 14px; margin-bottom: 20px;">
+            Our IICRC-certified emergency response team is available 24/7/365 with fully equipped vehicles strategically positioned throughout Springfield for maximum response efficiency.
+        </div>
+        <a href="tel:833-970-2121" class="info-cta">Call Emergency Hotline</a>
+    `;
+
+        infoPanel.classList.add("show");
+      }
+
+      // Close info panel
+      function closeInfo() {
+        document.getElementById("infoPanel").classList.remove("show");
+      }
+
+      // Handle window resize
+      function handleResize() {
+        if (map) {
+          setTimeout(() => {
+            map.invalidateSize();
+
+            // Adjust zoom for mobile
+            if (window.innerWidth <= 768) {
+              map.setView([42.1015, -72.589], 11);
+            } else {
+              map.setView([42.1015, -72.589], 12);
+            }
+          }, 100);
+        }
+      }
+
+      // Event listeners
+      window.addEventListener("resize", handleResize);
+      window.addEventListener("orientationchange", handleResize);
+
+      // Initialize map when page loads
+      document.addEventListener("DOMContentLoaded", function () {
+        initMap();
+      });
+
+      // Keyboard navigation
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          closeInfo();
+        }
+      });
+
+      // Touch events for mobile
+      let touchStartX = null;
+      let touchStartY = null;
+
+      document.addEventListener("touchstart", function (e) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      });
+
+      document.addEventListener("touchend", function (e) {
+        if (!touchStartX || !touchStartY) return;
+
+        const touchEndX = e.changedTouches[0].clientX;
+        const touchEndY = e.changedTouches[0].clientY;
+
+        const diffX = touchStartX - touchEndX;
+        const diffY = touchStartY - touchEndY;
+
+        // Swipe down to close info panel
+        if (Math.abs(diffY) > Math.abs(diffX) && diffY < -50) {
+          closeInfo();
+        }
+
+        touchStartX = null;
+        touchStartY = null;
+      });
+
+      // Prevent zoom on double tap for better UX
+      let lastTouchEnd = 0;
+      document.addEventListener(
+        "touchend",
+        function (e) {
+          const now = new Date().getTime();
+          if (now - lastTouchEnd <= 300) {
+            e.preventDefault();
+          }
+          lastTouchEnd = now;
+        },
+        false
+      );
+
+      // Analytics tracking (optional)
+      function trackInteraction(type, data) {
+        // Add your analytics code here
+        console.log(`Map interaction: ${type}`, data);
+      }
+
+      // Export functions for external use
+      window.SpringfieldMap = {
+        showNeighborhood: function (neighborhoodId) {
+          const neighborhood = neighborhoods.find(
+            (n) => n.id === neighborhoodId
+          );
+          if (neighborhood) {
+            map.setView(neighborhood.coords, 15);
+            showNeighborhoodInfo(neighborhood);
+          }
+        },
+
+        showEmergency: function () {
+          document.querySelector('[data-filter="emergency"]').click();
+        },
+
+        resetView: function () {
+          document.querySelector('[data-filter="all"]').click();
+          map.setView([42.1015, -72.589], 12);
+          closeInfo();
+        },
+      };
+    </script>
+  </body>
+</html>
